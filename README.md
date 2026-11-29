@@ -67,7 +67,7 @@ npm run check
 npm test
 ```
 
-18 automated tests cover two approvals, stale versions, edits, missing values, unresolved disputes, restoration, Tamil amounts, ambiguous prices, all five scenarios, and original-agreement preservation. CI runs syntax, tests, a Docker build and `/health` on every push.
+18 automated tests cover two approvals, stale versions, edits, missing values, unresolved disputes, restoration, Tamil amounts, ambiguous prices, all five scenarios, and original-agreement preservation. CI runs syntax, tests, a Docker build and `/health` on every push. [The first clean-checkout run passed](https://github.com/HarishLD/baat-pakki/actions/runs/46292013869), including Docker startup without keys.
 
 Browser QA on 29 November checked field correction through a typed Tamil phrase, hidden phone handoff, explicit approvals, separate balcony capture and confirmation. The 390px layout measured no horizontal overflow. Earlier UI checks covered paint disagreement blocking. No automated speech result is presented as a real microphone verification.
 

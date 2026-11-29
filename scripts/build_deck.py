@@ -27,7 +27,7 @@ def page(n,kicker,title,subtitle=''):
 def box(x,y,w,h,title,body,fill='#ffffff'):
  c.setFillColor(HexColor(fill));c.roundRect(x,y-h,w,h,14,fill=1,stroke=0)
  end=text(title,x+20,y-20,w-40,20,GREEN,True)
- text(body,x+20,end-16,w-40,16,DARK)
+ text(body,x+20,end-16,w-40,15,DARK)
 def end():c.showPage()
 page(1,'Livelihoods and small business','Same price. Different understanding.','A Tamil-first voice assistant for workers and customers to clarify a job before it starts.')
 box(44,325,420,140,'Worker: INR 8,000','Labour only. The customer buys the paint.')

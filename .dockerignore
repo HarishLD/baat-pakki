@@ -1,0 +1,11 @@
+.git
+.github
+node_modules
+.env*
+README.md
+PROGRESS.md
+AGENTS.md
+submission
+scripts
+tests
+tmp

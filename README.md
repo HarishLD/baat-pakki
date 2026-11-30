@@ -36,7 +36,7 @@ No npm install is required: the server and tests use Node built-ins, and the cli
 
 ## Core flow
 
-1. Choose **Start a real conversation** on the landing page (or open `/app`). Worker selects Tamil/Tanglish or English and gives consent. Speak freely, then tap Done speaking.
+1. Choose **Start a real conversation** on the landing page (or open `/app`). Worker selects Tamil/Tanglish, Hindi/Hinglish or English and gives consent. Speak freely, then tap Done speaking.
 2. Review the transcript and extracted terms. For a missed detail, tap **Say / correct** and speak just that field. Amounts are normalised only when clear; verify the result.
 3. Hand the phone to the customer. The worker's account is hidden from the capture screen. The customer independently describes and reviews their account.
 4. Compare scope, price, basis, materials, exclusions, duration, start date, advance and remaining payment terms. Blank values are not agreements.
@@ -67,7 +67,7 @@ npm run check
 npm test
 ```
 
-21 automated tests cover two approvals, stale versions, edits, missing values, unresolved disputes, restoration, Tamil amounts, ambiguous prices, all five scenarios, and original-agreement preservation. CI runs syntax, tests, a Docker build and `/health` on every push. [The first clean-checkout run passed](https://github.com/HarishLD/baat-pakki/actions/runs/46292013869), including Docker startup without keys.
+26 automated tests cover two approvals, stale versions, edits, missing values, unresolved disputes, restoration, Tamil amounts, ambiguous prices, all five scenarios, and original-agreement preservation. CI runs syntax, tests, a Docker build and `/health` on every push. [The first clean-checkout run passed](https://github.com/HarishLD/baat-pakki/actions/runs/46292013869), including Docker startup without keys.
 
 Browser QA on 29 November checked field correction through a typed Tamil phrase, hidden phone handoff, explicit approvals, separate balcony capture and confirmation. The 390px layout measured no horizontal overflow. Earlier UI checks covered paint disagreement blocking. No automated speech result is presented as a real microphone verification.
 
@@ -80,7 +80,7 @@ Browser QA on 29 November checked field correction through a typed Tamil phrase,
 - Matching uses text equality plus a small set of controlled normalisations. Equivalent natural-language phrases can remain unresolved. We prefer explicit clarification over guessed equivalence.
 - Money fields require one nonnegative number; this is not a full arithmetic or semantic consistency validator. Both people must review totals, units and exclusions.
 - Some common readback values are translated to Tamil; arbitrary English terms are not automatically translated. Final approvals are tapped, not voice intent classification.
-- One separate addition is supported. No multi-device sync, identity verification, payments, dispute arbitration, Hindi support or production speech reliability claim.
+- One separate addition is supported. No multi-device sync, identity verification, payments, dispute arbitration or production speech reliability claim.
 - Reloaded active drafts require renewed approvals. Original-job acknowledgements in an addition remain historical records.
 
 ## Files
@@ -107,3 +107,7 @@ Starting a new recording replaces the current transcript rather than appending t
 Wispr Flow is highlighted as an external dictation input option on the landing page, workspace, account capture, field corrections and clarification screens. Use Wispr Flow buttons focus the appropriate text box and explain how to activate the installed Flow app; they do not launch or record through Flow. Baat Pakki consumes the inserted text through standard editable fields. It cannot detect or certify which external tool entered that text, so it does not mark ordinary text input as verified Flow audio.
 
 The separate browser microphone still uses SpeechRecognition. No Wispr SDK/API is integrated. Actual Flow dictation in this prototype still needs a manual demonstration on the user's device; do not present the focus controls as evidence of a tested integration. See [Wispr's official description](https://docs.wisprflow.ai/articles/2772472373-what-is-flow).
+
+## Hindi / Hinglish
+
+Each role can select Hindi + English (hi-IN) for browser recognition. Capture prompts and consent, field questions, common-value readback and summary labels support Hindi. The sample loader uses Hindi text when Hindi is selected. The parser recognises a limited set of Devanagari/romanised amounts, room counts, days, pricing basis and paint terms. Unknown Hindi terms remain editable; there is no general translation service. Shared navigation remains English and some helper labels remain Tamil/English. Hindi speech playback requires an installed Hindi voice. Automated Hindi text tests pass; actual Hindi microphone recognition and pronunciation need a human device check.

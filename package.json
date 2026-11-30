@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check public/app.js && node --check public/agreement.js && node --check public/scenarios.js && node --check public/speech-state.js",
+    "check": "node --check server.mjs && node --check public/app.js && node --check public/agreement.js && node --check public/scenarios.js && node --check public/speech-state.js && node --check public/languages.js",
     "test": "node --test tests/*.test.mjs"
   },
   "engines": {

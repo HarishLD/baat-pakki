@@ -101,3 +101,9 @@ Recruit five Tamil-speaking worker/customer pairs with consent. Observe independ
 `/` explains the product; `/app` is the real job workspace; `/demo` contains staged scenarios. Live and demo records use separate storage keys. Neither mode automatically restores old records: choose Session options > Resume saved draft explicitly. Older v1 records are not auto-imported.
 
 Starting a new recording replaces the current transcript rather than appending to it. Interim words appear in the text box while speaking; only final recognition results are retained after stopping. Empty or failed recognition never substitutes a sample. Recording invalidates staged fixture terms immediately, and only explicitly loaded, unedited demo input can use fixture fields. Review and capture are separate screens.
+
+## Wispr Flow workflow
+
+Wispr Flow is highlighted as an external dictation input option on the landing page, workspace, account capture, field corrections and clarification screens. Use Wispr Flow buttons focus the appropriate text box and explain how to activate the installed Flow app; they do not launch or record through Flow. Baat Pakki consumes the inserted text through standard editable fields. It cannot detect or certify which external tool entered that text, so it does not mark ordinary text input as verified Flow audio.
+
+The separate browser microphone still uses SpeechRecognition. No Wispr SDK/API is integrated. Actual Flow dictation in this prototype still needs a manual demonstration on the user's device; do not present the focus controls as evidence of a tested integration. See [Wispr's official description](https://docs.wisprflow.ai/articles/2772472373-what-is-flow).

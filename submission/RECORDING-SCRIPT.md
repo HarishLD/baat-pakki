@@ -10,7 +10,7 @@ Show the opening screen. “We start with Tamil-speaking workers and customers s
 
 ## 0:20–0:50 — Real voice evidence
 
-From the landing page choose Start a real conversation. Select Tamil, consent, and tap Start speaking. Say:
+From the landing page choose Start a real conversation. Select Tamil, consent, and tap Use browser microphone. Say:
 
 ரெண்டு ரூமுக்கு மொத்தம் எட்டாயிரம் ரூபாய். லேபர் மட்டும். பெயிண்ட் நீங்க வாங்கணும். மூணு நாள்ல முடிச்சிடுவேன். அட்வான்ஸ் இரண்டாயிரம்.
 
@@ -51,3 +51,7 @@ Tap Add work separately. “A balcony request becomes a pending addition with it
 Use the title `Baat Pakki | Tamil-first job understanding | Wispr x Scaler`.
 Description: `Working hackathon prototype. Real microphone segment followed by clearly labelled staged examples. Browser speech availability varies. No identity verification or legal-contract claim.`
 The latest reminder asks for a public YouTube link; use public visibility if following that reminder. Earlier dashboard rules allowed public or unlisted. Confirm the final video opens while signed out and is under 3 minutes. The video has not been recorded or uploaded by this script.
+
+## Optional Wispr Flow demonstration
+
+If Wispr Flow is installed and tested on your device, use the new Use Wispr Flow here control, activate your own Flow shortcut, and show actual dictated text arriving. Say: "Wispr Flow captures my words in the text field; Baat Pakki compares both accounts and manages the confirmations." Show a field correction the same way. This is external dictation, not an API integration. If Flow does not work during rehearsal, keep the browser microphone segment and describe Flow only as an optional input workflow. Do not imply sponsor endorsement or guaranteed judging points.

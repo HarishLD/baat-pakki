@@ -68,6 +68,11 @@ function listen(target,language,consent,onComplete=()=>{},onBegin=()=>{}){
  };
  try{r.start();}catch{failed=true;r.onend();notice('Could not start the microphone. Retry or type instead.');}
 }
+function focusForFlow(id){
+ if(recognition){notice('Finish browser recording before using Wispr Flow.');return;}
+ const field=$(id);field.focus();
+ notice('Field selected. Now activate Wispr Flow using your configured shortcut or keyboard. This button does not launch or record with Flow. Review its inserted text before continuing.');
+}
 function voiceFooter(){return '<div class="voice-footer"><button id="finish" hidden>Done speaking</button><button id="stop-audio">Stop playback</button><p id="interim" lang="ta"></p></div>';}
 function wireFooter(){
  $('finish').onclick=()=>recognition?.stop();
@@ -100,13 +105,14 @@ function handoff(){
 }
 function capture(role){
  const old=draft.accounts[role];fixture=null;reviewTerms=null;source=old?.source||'none';
- $('screen').innerHTML+=`<div id="capture-panel"><div class="card-top"><span class="eyebrow">${role==='worker'?'SERVICE PROVIDER':'CUSTOMER'}</span><span id="status">Ready</span></div><h2>${draft.original?'Describe the extra work.':'Tell us about the job.'}</h2><p class="capture-prompt">What needs doing, how much will it cost, and who supplies the materials?</p><p lang="ta" class="muted">என்ன வேலை, எவ்வளவு தொகை, பொருட்கள் யார் வாங்குவது?</p><label for="language">Your language / உங்கள் மொழி</label><select id="language"><option value="ta-IN">தமிழ் / Tamil + English</option><option value="en-IN">English</option></select><label class="consent"><input id="consent" type="checkbox"><span>I agree to process my account and use the microphone when I tap it. Browser speech may send audio to its provider. No audio is saved by this app.</span></label><button id="intro">Hear introduction / வழிமுறை</button><label for="transcript">Your words appear here / நீங்கள் சொன்னது</label><textarea id="transcript" rows="4" placeholder="Tap Start speaking, or type your own job details here…">${esc(old?.transcript||'')}</textarea><div class="actions"><button class="primary" data-listen id="listen">Start speaking / பேசுங்கள்</button><button id="hear-transcript">Listen back</button></div>${voiceFooter()}<p class="source" id="source">Input: ${esc(source)}</p>${draft.mode==='demo'?'<button id="sample">Load this role’s sample</button>':''}<button id="extract" class="primary">Review my terms / சரிபார்க்கலாம்</button></div><div id="review"></div>`;
+ $('screen').innerHTML+=`<div id="capture-panel"><div class="card-top"><span class="eyebrow">${role==='worker'?'SERVICE PROVIDER':'CUSTOMER'}</span><span id="status">Ready</span></div><h2>${draft.original?'Describe the extra work.':'Tell us about the job.'}</h2><p class="capture-prompt">What needs doing, how much will it cost, and who supplies the materials?</p><p lang="ta" class="muted">என்ன வேலை, எவ்வளவு தொகை, பொருட்கள் யார் வாங்குவது?</p><label for="language">Your language / உங்கள் மொழி</label><select id="language"><option value="ta-IN">தமிழ் / Tamil + English</option><option value="en-IN">English</option></select><label class="consent"><input id="consent" type="checkbox"><span>I agree to process my account and use the microphone when I tap it. Browser speech may send audio to its provider. No audio is saved by this app.</span></label><button id="intro">Hear introduction / வழிமுறை</button><label for="transcript">Your words appear here / நீங்கள் சொன்னது</label><textarea id="transcript" rows="4" placeholder="Use Wispr Flow here, start browser recording, or type your job details…">${esc(old?.transcript||'')}</textarea><div class="actions"><button class="primary" id="flow-input">Use Wispr Flow here</button><button data-listen id="listen">Use browser microphone</button><button id="hear-transcript">Listen back</button></div>${voiceFooter()}<p class="source" id="source">Input: ${esc(source)}</p>${draft.mode==='demo'?'<button id="sample">Load this role’s sample</button>':''}<button id="extract" class="primary">Review my terms / சரிபார்க்கலாம்</button></div><div id="review"></div>`;
  $('language').value=old?.language||'ta-IN';wireFooter();
  $('consent').onchange=()=>{if(!$('consent').checked)recognition?.abort();};
  $('intro').onclick=()=>speak($('language').value==='ta-IN'?'இருவரும் தனித்தனியாகப் பேசலாம். பிறகு வேறுபாடுகளைத் தெளிவுபடுத்தலாம். இருவரும் ஒரே விவரங்களை ஒப்புக்கொண்ட பிறகே பதிவு செய்வோம்.':'We will hear both people separately, clarify differences, then ask each to approve the same terms.',$('language').value);
  const changed=kind=>{source=kind;fixture=null;reviewTerms=null;$('review').innerHTML='';$('source').textContent='Input: '+source;};
  $('transcript').oninput=()=>changed('typed or corrected');
  $('listen').onclick=()=>listen('transcript',$('language').value,$('consent').checked,()=>changed('live microphone'),()=>changed('live microphone — listening'));
+ $('flow-input').onclick=()=>focusForFlow('transcript');
  $('hear-transcript').onclick=()=>speak($('transcript').value,$('language').value);
  if($('sample'))$('sample').onclick=guard(()=>{
   fixture=sampleAccount(sampleType,role,!!draft.original);$('transcript').value=fixture.transcript;
@@ -140,8 +146,9 @@ function reviewView(role){
 let corrections=[];
 function fieldEditor(){
  const [key,en,ta]=FIELDS[fieldIndex];
- $('field-editor').innerHTML=`<div class="resolve"><h3>${en} / ${ta}</h3><p>${['price','advance'].includes(key)?'Say only the amount, then check the digits. Example: எட்டாயிரம் ரூபாய் → 8000.':'Describe only this detail in your own words. For no exclusions or advance, explicitly say None or 0.'}</p><label for="field-response">Replacement / புதிய விவரம்</label><textarea id="field-response" rows="2">${esc(reviewTerms[key])}</textarea><div class="actions"><button id="ask-field">Hear question</button><button data-listen id="speak-field">Speak this detail</button><button id="hear-field">Read back</button></div><button class="primary" id="use-field">Use this detail</button><button id="close-field">Close</button></div>`;
+ $('field-editor').innerHTML=`<div class="resolve"><h3>${en} / ${ta}</h3><p>${['price','advance'].includes(key)?'Say only the amount, then check the digits. Example: எட்டாயிரம் ரூபாய் → 8000.':'Describe only this detail in your own words. For no exclusions or advance, explicitly say None or 0.'}</p><label for="field-response">Replacement / புதிய விவரம்</label><textarea id="field-response" rows="2">${esc(reviewTerms[key])}</textarea><div class="actions"><button id="ask-field">Hear question</button><button id="flow-field">Use Wispr Flow</button><button data-listen id="speak-field">Use browser microphone</button><button id="hear-field">Read back</button></div><button class="primary" id="use-field">Use this detail</button><button id="close-field">Close</button></div>`;
  $('ask-field').onclick=()=>speak($('language').value==='ta-IN'?`${ta}. இந்த விவரத்தை மட்டும் சொல்லுங்கள்.`:`Please state ${en} only.`,$('language').value);
+ $('flow-field').onclick=()=>focusForFlow('field-response');
  $('speak-field').onclick=()=>listen('field-response',$('language').value,$('consent').checked);
  $('hear-field').onclick=()=>speak(spokenValue(fieldValue(key,$('field-response').value),$('language').value),$('language').value);
  $('use-field').onclick=guard(()=>{
@@ -165,13 +172,14 @@ function compareView(){
 function showIssue(key){
  issueKey=key;
  const row=comparison(draft).find(r=>r.key===key);
- $('clarification').innerHTML=`<div class="resolve"><h3>Clarify: ${row.label}</h3><p lang="ta">${row.ta}: இருவரும் என்ன முடிவு செய்கிறீர்கள்?</p><p>Worker said: ${esc(row.a||'Not specified')}<br>Customer said: ${esc(row.b||'Not specified')}</p><p class="muted">Each person answers separately below. We never invent a compromise. If your answers still differ, this remains unresolved.</p>${['worker','customer'].map(role=>`<fieldset><legend>${role==='worker'?'Worker':'Customer'}’s response</legend><label for="${role}-language">Language</label><select id="${role}-language"><option value="ta-IN">Tamil / Tanglish</option><option value="en-IN">English</option></select><label class="consent"><input type="checkbox" id="${role}-consent"> I am the ${role} and agree to microphone use.</label><label for="${role}-response">My answer</label><textarea id="${role}-response" rows="2">${esc(row.responses?.[role]||'')}</textarea><div class="actions"><button id="ask-${role}">Hear question</button><button data-listen id="speak-${role}">Speak ${role} response</button></div></fieldset>`).join('')}<button class="primary" id="save-resolution">Save both responses</button></div>`;
+ $('clarification').innerHTML=`<div class="resolve"><h3>Clarify: ${row.label}</h3><p lang="ta">${row.ta}: இருவரும் என்ன முடிவு செய்கிறீர்கள்?</p><p>Worker said: ${esc(row.a||'Not specified')}<br>Customer said: ${esc(row.b||'Not specified')}</p><p class="muted">Each person answers separately below. We never invent a compromise. If your answers still differ, this remains unresolved.</p>${['worker','customer'].map(role=>`<fieldset><legend>${role==='worker'?'Worker':'Customer'}’s response</legend><label for="${role}-language">Language</label><select id="${role}-language"><option value="ta-IN">Tamil / Tanglish</option><option value="en-IN">English</option></select><label class="consent"><input type="checkbox" id="${role}-consent"> I am the ${role} and agree to microphone use.</label><label for="${role}-response">My answer</label><textarea id="${role}-response" rows="2">${esc(row.responses?.[role]||'')}</textarea><div class="actions"><button id="ask-${role}">Hear question</button><button id="flow-${role}">Use Wispr Flow</button><button data-listen id="speak-${role}">Use browser microphone</button></div></fieldset>`).join('')}<button class="primary" id="save-resolution">Save both responses</button></div>`;
  for(const role of ['worker','customer']){
   $(role+'-language').value=draft.accounts[role].language;
   $('ask-'+role).onclick=()=>{
    const lang=$(role+'-language').value;
    speak(lang==='ta-IN'?`${row.ta}. வேலை செய்பவர் சொன்னது: ${spokenValue(row.a||'Not specified',lang)}. கஸ்டமர் சொன்னது: ${spokenValue(row.b||'Not specified',lang)}. உங்கள் முடிவு என்ன?`:`About ${row.label}. Worker said ${row.a||'not specified'}. Customer said ${row.b||'not specified'}. What is your answer?`,lang);
   };
+  $('flow-'+role).onclick=()=>focusForFlow(role+'-response');
   $('speak-'+role).onclick=()=>listen(role+'-response',$(role+'-language').value,$(role+'-consent').checked);
   $(role+'-consent').onchange=()=>{if(!$(role+'-consent').checked)recognition?.abort();};
  }

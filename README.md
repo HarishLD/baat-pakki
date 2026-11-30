@@ -36,7 +36,7 @@ No npm install is required: the server and tests use Node built-ins, and the cli
 
 ## Core flow
 
-1. Worker selects Tamil/Tanglish or English and gives consent. Speak freely, then tap Done speaking.
+1. Choose **Start a real conversation** on the landing page (or open `/app`). Worker selects Tamil/Tanglish or English and gives consent. Speak freely, then tap Done speaking.
 2. Review the transcript and extracted terms. For a missed detail, tap **Say / correct** and speak just that field. Amounts are normalised only when clear; verify the result.
 3. Hand the phone to the customer. The worker's account is hidden from the capture screen. The customer independently describes and reviews their account.
 4. Compare scope, price, basis, materials, exclusions, duration, start date, advance and remaining payment terms. Blank values are not agreements.
@@ -48,7 +48,7 @@ There is intentionally no automatic agreement from silence, playback or speech r
 
 ## Try the five labelled scenarios
 
-Open **Try a labelled demo**, choose a scenario and select **Start sample flow**. Each person must give consent and explicitly load their own sample, review and confirm it. Fixture fields include disclosed staged scheduling/payment data; these are never represented as live speech or automatic extraction.
+Open **Explore demo** from the landing page (or `/demo`), choose a scenario and select **Start selected demo**. Each person must give consent and explicitly load their own sample, review and confirm it. Fixture fields include disclosed staged scheduling/payment data; these are never represented as live speech or automatic extraction.
 
 | Scenario | What to demonstrate |
 | --- | --- |
@@ -67,7 +67,7 @@ npm run check
 npm test
 ```
 
-18 automated tests cover two approvals, stale versions, edits, missing values, unresolved disputes, restoration, Tamil amounts, ambiguous prices, all five scenarios, and original-agreement preservation. CI runs syntax, tests, a Docker build and `/health` on every push. [The first clean-checkout run passed](https://github.com/HarishLD/baat-pakki/actions/runs/46292013869), including Docker startup without keys.
+21 automated tests cover two approvals, stale versions, edits, missing values, unresolved disputes, restoration, Tamil amounts, ambiguous prices, all five scenarios, and original-agreement preservation. CI runs syntax, tests, a Docker build and `/health` on every push. [The first clean-checkout run passed](https://github.com/HarishLD/baat-pakki/actions/runs/46292013869), including Docker startup without keys.
 
 Browser QA on 29 November checked field correction through a typed Tamil phrase, hidden phone handoff, explicit approvals, separate balcony capture and confirmation. The 390px layout measured no horizontal overflow. Earlier UI checks covered paint disagreement blocking. No automated speech result is presented as a real microphone verification.
 
@@ -95,3 +95,9 @@ Browser QA on 29 November checked field correction through a typed Tamil phrase,
 ## Next validation
 
 Recruit five Tamil-speaking worker/customer pairs with consent. Observe independent capture and comprehension, log false matches and corrections, and compare the agreed summary to what each person repeats back. This pilot is planned, not completed. Expand language parsing only after those observations.
+
+## Separated pages and speech updates
+
+`/` explains the product; `/app` is the real job workspace; `/demo` contains staged scenarios. Live and demo records use separate storage keys. Neither mode automatically restores old records: choose Session options > Resume saved draft explicitly. Older v1 records are not auto-imported.
+
+Starting a new recording replaces the current transcript rather than appending to it. Interim words appear in the text box while speaking; only final recognition results are retained after stopping. Empty or failed recognition never substitutes a sample. Recording invalidates staged fixture terms immediately, and only explicitly loaded, unedited demo input can use fixture fields. Review and capture are separate screens.

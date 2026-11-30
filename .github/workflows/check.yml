@@ -14,5 +14,9 @@ jobs:
       - run: npm test
       - run: docker compose up --build -d --wait
       - run: curl --fail http://localhost:3000/health
+      - run: |
+          curl --fail http://localhost:3000/app
+          curl --fail http://localhost:3000/demo
+          curl --fail http://localhost:3000/speech-state.js
       - if: always()
         run: docker compose down

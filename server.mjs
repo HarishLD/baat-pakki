@@ -1,6 +1,6 @@
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
-const files={'/scenarios.js':['scenarios.js','text/javascript; charset=utf-8'],'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/agreement.js':['agreement.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
+const files={'/app':['workspace.html','text/html; charset=utf-8'],'/demo':['workspace.html','text/html; charset=utf-8'],'/speech-state.js':['speech-state.js','text/javascript; charset=utf-8'],'/scenarios.js':['scenarios.js','text/javascript; charset=utf-8'],'/':['index.html','text/html; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/agreement.js':['agreement.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8']};
 const port=Number(process.env.PORT||3000);
 http.createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;

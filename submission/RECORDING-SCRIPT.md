@@ -10,7 +10,7 @@ Show the opening screen. “We start with Tamil-speaking workers and customers s
 
 ## 0:20–0:50 — Real voice evidence
 
-Select Tamil, consent, and tap Start speaking. Say:
+From the landing page choose Start a real conversation. Select Tamil, consent, and tap Start speaking. Say:
 
 ரெண்டு ரூமுக்கு மொத்தம் எட்டாயிரம் ரூபாய். லேபர் மட்டும். பெயிண்ட் நீங்க வாங்கணும். மூணு நாள்ல முடிச்சிடுவேன். அட்வான்ஸ் இரண்டாயிரம்.
 
@@ -22,7 +22,7 @@ If live recognition fails, show the honest error/fallback; do not claim success.
 
 “To show the rest quickly, I am switching to our clearly labelled staged example.”
 
-Start the Paint cost disagreement demo. Load/review the worker's sample, confirm account, hand off to customer, load/review theirs and confirm. These clicks can be edited for time, while keeping the DEMO badge visible.
+Open Demo in the top navigation, select Paint cost disagreement and Start selected demo. Load/review the worker's sample, confirm account, hand off to customer, load/review theirs and confirm. These clicks can be edited for time, while keeping the DEMO badge visible.
 
 “Each side describes the job independently. The first account is hidden during handoff.”
 

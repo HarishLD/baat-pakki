@@ -1,10 +1,12 @@
+import {recognitionText,useFixture,storageKey} from './speech-state.js';
 import {FIELDS,createDraft,saveAccount,comparison,sharedTerms,ready,setResolution,approve,confirmed,restoreDraft,extract,fieldValue,validField,startAddition,spokenValue,spokenSummary} from './agreement.js';
 import {SCENARIOS,sampleAccount} from './scenarios.js';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='baat-pakki-draft-v1';
+const pageMode=location.pathname==='/demo'?'demo':'live';
+const KEY=storageKey(pageMode);
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-let draft=createDraft(),saveEnabled=false,recognition=null,generation=0;
+let draft=createDraft(pageMode),saveEnabled=false,recognition=null,generation=0;
 let editingRole=null,approvalRole='worker',issueKey=null,source='none',sampleType='paint';
 let reviewTerms=null,fixture=null,fieldIndex=0,loadedRecord=false;
 function notice(text){$('notice').textContent=text;}
@@ -26,29 +28,27 @@ function speak(text,language='ta-IN'){
  utterance.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))notice('Playback failed. Read the text or retry.');};
  synth.speak(utterance);
 }
-function listen(target,language,consent,onComplete=()=>{},append=false){
+function listen(target,language,consent,onComplete=()=>{},onBegin=()=>{}){
  if(recognition)return;
  if(!consent){notice('The current speaker must consent before using the microphone.');return;}
  if(!Recognition){notice('This browser has no speech recognition. Open standalone Chrome, or type in the same field.');return;}
  window.speechSynthesis?.cancel();
- const token=++generation,r=new Recognition(),input=$(target),before=append?input.value.trim():'';
+ const token=++generation,r=new Recognition(),input=$(target);
+ onBegin();input.value='';
  recognition=r;
  let final='',failed=false;
  r.lang=language;r.continuous=true;r.interimResults=true;
  input.readOnly=true;
  document.querySelectorAll('[data-listen]').forEach(b=>b.disabled=true);
  $('finish').hidden=false;
+ if($('capture-panel')?.hidden)$('app').appendChild($('finish'));
  notice('Starting microphone…');
  r.onstart=()=>{if(token!==generation)return;notice('Listening. Speak, then tap Done speaking.');$('status').textContent='Listening';};
  r.onresult=event=>{
   if(token!==generation)return;
-  let interim='';
-  for(let i=event.resultIndex;i<event.results.length;i++){
-   if(event.results[i].isFinal)final+=' '+event.results[i][0].transcript;
-   else interim+=' '+event.results[i][0].transcript;
-  }
-  if(final.trim())input.value=[before,final.trim()].filter(Boolean).join(' ');
-  $('interim').textContent=interim;
+  const text=recognitionText(event.results);
+  final=text.final;input.value=text.visible;
+  $('interim').textContent=text.interim?'Recognising… '+text.interim:'';
  };
  r.onerror=event=>{
   if(token!==generation)return;
@@ -58,13 +58,13 @@ function listen(target,language,consent,onComplete=()=>{},append=false){
  };
  r.onend=()=>{
   if(token!==generation)return;
-  recognition=null;input.readOnly=false;
+  recognition=null;input.readOnly=false;input.value=final.trim();
   document.querySelectorAll('[data-listen]').forEach(b=>b.disabled=false);
   $('finish').hidden=true;$('interim').textContent='';$('status').textContent='Review';
   if(final.trim()){
    onComplete(input.value);
    if(!failed)notice('Captured. Check the words and numbers before saving.');
-  }else if(!failed)notice('No final words captured. Your previous text is unchanged; retry or type.');
+  }else if(!failed)notice('No final words captured. Speak again or type; no sample has been substituted.');
  };
  try{r.start();}catch{failed=true;r.onend();notice('Could not start the microphone. Retry or type instead.');}
 }
@@ -85,8 +85,9 @@ function render(){
  stop();save();$('persist').checked=saveEnabled;
  const step=['worker','customer','handoff'].includes(draft.stage)?'capture':draft.stage==='compare'?'compare':'confirm';
  for(const item of ['capture','compare','confirm'])$('step-'+item).classList.toggle('active',item===step);
- $('app').innerHTML=`<p class="${draft.mode==='demo'?'demo-badge':'mode-badge'}">${draft.mode==='demo'?'DEMO · staged examples, not live recognition':'LIVE · speak or type your own account'}</p>${draft.original?'<div class="addition-banner">PENDING ADDITION · Original job is preserved separately. These terms apply only to extra work.</div>':''}<div id="screen"></div><p id="notice" role="status"></p>`;
- if(draft.mode==='demo')$('screen').innerHTML=`<details class="demo-guide" open><summary>${esc(SCENARIOS[sampleType].title)}</summary><p>${esc(SCENARIOS[sampleType].goal)}</p><p>Sample dates and payment terms are supplied for demonstration. They are not inferred from the audio.</p></details>`;
+ document.body.dataset.stage=draft.stage;
+ $('app').innerHTML=`<p class="${draft.mode==='demo'?'demo-badge':'mode-badge'}">${draft.mode==='demo'?'DEMO · staged examples, not live recognition':'LIVE · speak or type your own account'}</p>${draft.original?'<div class="addition-banner">PENDING ADDITION · Original job is preserved separately. These terms apply only to extra work.</div>':''}<p id="notice" role="status"></p><div id="screen"></div>`;
+ if(draft.mode==='demo')$('screen').innerHTML=`<details class="demo-guide"><summary>${esc(SCENARIOS[sampleType].title)}</summary><p>${esc(SCENARIOS[sampleType].goal)}</p><p>Sample dates and payment terms are supplied for demonstration. They are not inferred from the audio.</p></details>`;
  if(['worker','customer'].includes(draft.stage))capture(editingRole||draft.stage);
  else if(draft.stage==='handoff')handoff();
  else if(draft.stage==='compare')compareView();
@@ -99,13 +100,13 @@ function handoff(){
 }
 function capture(role){
  const old=draft.accounts[role];fixture=null;reviewTerms=null;source=old?.source||'none';
- $('screen').innerHTML+=`<div class="card-top"><span class="eyebrow">${role==='worker'?'SERVICE PROVIDER':'CUSTOMER'}</span><span id="status">Ready</span></div><h2>${draft.original?'Describe the extra work.':'Your understanding of the job.'}</h2><p lang="ta">என்ன வேலை, எவ்வளவு தொகை, பொருட்கள் யார் வாங்குவது?</p><label for="language">Your language / உங்கள் மொழி</label><select id="language"><option value="ta-IN">தமிழ் / Tamil + English</option><option value="en-IN">English</option></select><label class="consent"><input id="consent" type="checkbox"><span>I agree to process my account and use the microphone when I tap it. Browser speech may send audio to its provider. No audio is saved by this app.</span></label><button id="intro">Hear introduction / வழிமுறை</button><label for="transcript">Your words / நீங்கள் சொன்னது</label><textarea id="transcript" rows="4">${esc(old?.transcript||'')}</textarea><div class="actions"><button class="primary" data-listen id="listen">Start speaking / பேசுங்கள்</button><button id="hear-transcript">Listen back</button></div>${voiceFooter()}<p class="source" id="source">Input: ${esc(source)}</p>${draft.mode==='demo'?'<button id="sample">Load this role’s sample</button>':''}<button id="extract" class="primary">Review my terms / சரிபார்க்கலாம்</button><div id="review"></div>`;
+ $('screen').innerHTML+=`<div id="capture-panel"><div class="card-top"><span class="eyebrow">${role==='worker'?'SERVICE PROVIDER':'CUSTOMER'}</span><span id="status">Ready</span></div><h2>${draft.original?'Describe the extra work.':'Tell us about the job.'}</h2><p class="capture-prompt">What needs doing, how much will it cost, and who supplies the materials?</p><p lang="ta" class="muted">என்ன வேலை, எவ்வளவு தொகை, பொருட்கள் யார் வாங்குவது?</p><label for="language">Your language / உங்கள் மொழி</label><select id="language"><option value="ta-IN">தமிழ் / Tamil + English</option><option value="en-IN">English</option></select><label class="consent"><input id="consent" type="checkbox"><span>I agree to process my account and use the microphone when I tap it. Browser speech may send audio to its provider. No audio is saved by this app.</span></label><button id="intro">Hear introduction / வழிமுறை</button><label for="transcript">Your words appear here / நீங்கள் சொன்னது</label><textarea id="transcript" rows="4" placeholder="Tap Start speaking, or type your own job details here…">${esc(old?.transcript||'')}</textarea><div class="actions"><button class="primary" data-listen id="listen">Start speaking / பேசுங்கள்</button><button id="hear-transcript">Listen back</button></div>${voiceFooter()}<p class="source" id="source">Input: ${esc(source)}</p>${draft.mode==='demo'?'<button id="sample">Load this role’s sample</button>':''}<button id="extract" class="primary">Review my terms / சரிபார்க்கலாம்</button></div><div id="review"></div>`;
  $('language').value=old?.language||'ta-IN';wireFooter();
  $('consent').onchange=()=>{if(!$('consent').checked)recognition?.abort();};
  $('intro').onclick=()=>speak($('language').value==='ta-IN'?'இருவரும் தனித்தனியாகப் பேசலாம். பிறகு வேறுபாடுகளைத் தெளிவுபடுத்தலாம். இருவரும் ஒரே விவரங்களை ஒப்புக்கொண்ட பிறகே பதிவு செய்வோம்.':'We will hear both people separately, clarify differences, then ask each to approve the same terms.',$('language').value);
  const changed=kind=>{source=kind;fixture=null;reviewTerms=null;$('review').innerHTML='';$('source').textContent='Input: '+source;};
  $('transcript').oninput=()=>changed('typed or corrected');
- $('listen').onclick=()=>listen('transcript',$('language').value,$('consent').checked,()=>changed('live microphone'),true);
+ $('listen').onclick=()=>listen('transcript',$('language').value,$('consent').checked,()=>changed('live microphone'),()=>changed('live microphone — listening'));
  $('hear-transcript').onclick=()=>speak($('transcript').value,$('language').value);
  if($('sample'))$('sample').onclick=guard(()=>{
   fixture=sampleAccount(sampleType,role,!!draft.original);$('transcript').value=fixture.transcript;
@@ -114,13 +115,17 @@ function capture(role){
  $('extract').onclick=guard(()=>{
   if(!$('consent').checked){notice('Please give consent before processing your account.');return;}
   if(!$('transcript').value.trim()){notice('Speak or type your account first.');return;}
-  reviewTerms=fixture?{...fixture.terms}:old&&$('transcript').value.trim()===old.transcript?{...old.terms}:extract($('transcript').value);
+  reviewTerms=useFixture(draft.mode,source,fixture)?{...fixture.terms}:old&&$('transcript').value.trim()===old.transcript?{...old.terms}:extract($('transcript').value);
   reviewView(role);
  });
 }
 function reviewView(role){
+ $('capture-panel').hidden=true;
  const missing=FIELDS.filter(([k])=>!validField(k,reviewTerms[k])).length;
- $('review').innerHTML=`<h3>Check what we understood.</h3><p>${missing?missing+' details need your words.':'All fields have a value. Check each amount and inclusion.'} Nothing missing is treated as agreed.</p><p class="muted">The starter parser recognises a few Tamil/English phrases. Use “Say / correct” for any field it missed. Your words are preserved.</p><div class="review-grid">${FIELDS.map(([key,en,ta],index)=>`<div class="review-field"><label for="term-${key}">${en}<small lang="ta">${ta}</small></label><input id="term-${key}" value="${esc(reviewTerms[key])}" placeholder="Not specified" ${['price','advance'].includes(key)?'inputmode="decimal"':''}><button data-edit-field="${index}">Say / correct · சொல்லுங்கள்</button></div>`).join('')}</div><div id="field-editor"></div><button id="hear-terms">Hear full interpretation</button><button class="primary" id="accept-account">These terms reflect my account</button>`;
+ $('review').innerHTML=`<div class="card-top"><span class="eyebrow">${role==='worker'?'WORKER':'CUSTOMER'} · REVIEW</span><span class="status">Your interpretation</span></div><h2>Does this match your words?</h2><details class="transcript-proof"><summary>View your original words</summary><p>${esc($('transcript').value)}</p></details><button id="back-capture">Back to speaking</button><p>${missing?missing+' details need your words.':'All fields have a value. Check each amount and inclusion.'} Nothing missing is treated as agreed.</p><p class="muted">Check each detail. Use “Say / correct” for anything missing or incorrect.</p><div class="review-grid">${FIELDS.map(([key,en,ta],index)=>`<div class="review-field"><label for="term-${key}">${en}<small lang="ta">${ta}</small></label><input id="term-${key}" value="${esc(reviewTerms[key])}" placeholder="Not specified" ${['price','advance'].includes(key)?'inputmode="decimal"':''}><button data-edit-field="${index}">Say / correct · சொல்லுங்கள்</button></div>`).join('')}</div><div id="field-editor"></div><button id="hear-terms">Hear full interpretation</button><button class="primary" id="accept-account">These terms reflect my account</button>`;
+ $('review').appendChild(document.querySelector('.voice-footer'));
+ $('back-capture').onclick=guard(()=>{$('capture-panel').insertBefore(document.querySelector('.voice-footer'),$('source'));$('capture-panel').hidden=false;$('review').innerHTML='';$('app').scrollIntoView({block:'start'});});
+ $('app').scrollIntoView({block:'start'});
  for(const [key] of FIELDS)$('term-'+key).oninput=()=>{reviewTerms[key]=$('term-'+key).value.trim();};
  document.querySelectorAll('[data-edit-field]').forEach(button=>button.onclick=guard(()=>{fieldIndex=Number(button.dataset.editField);fieldEditor();}));
  $('hear-terms').onclick=()=>speak(spokenSummary(reviewTerms,$('language').value),$('language').value);
@@ -198,14 +203,23 @@ $('persist').onchange=()=>{
 $('delete').onclick=()=>{
  if(!confirm('Delete this draft, transcripts and approvals from this browser? Download a copy first if needed.'))return;
  try{localStorage.removeItem(KEY);}catch{notice('Could not delete stored data. Clear this site’s browser data.');return;}
- draft=createDraft();saveEnabled=false;editingRole=null;issueKey=null;approvalRole='worker';corrections=[];render();
+ draft=createDraft(pageMode);saveEnabled=false;editingRole=null;issueKey=null;approvalRole='worker';corrections=[];render();
 };
 $('load-demo').onclick=()=>{
  if((draft.accounts.worker||draft.accounts.customer)&&!confirm('Replace this draft with a labelled demonstration? Download a copy first if needed.'))return;
  sampleType=$('demo').value;draft=createDraft('demo');draft.scenario=sampleType;
  editingRole=null;issueKey=null;approvalRole='worker';corrections=[];render();
 };
-try{const raw=localStorage.getItem(KEY);if(raw){draft=restoreDraft(raw);saveEnabled=true;sampleType=SCENARIOS[draft.scenario]?draft.scenario:'paint';loadedRecord=true;}}
-catch{loadedRecord=false;}
+$('demo-tools').hidden=pageMode!=='demo';
+$('workspace-label').textContent=pageMode==='demo'?'DEMO WORKSPACE':'YOUR REAL JOB';
+$('workspace-title').textContent=pageMode==='demo'?'Explore without making an agreement.':'Let’s get on the same page.';
+$(pageMode==='demo'?'demo-link':'live-link').setAttribute('aria-current','page');
+try{$('resume').hidden=!localStorage.getItem(KEY);}catch{}
+$('resume').onclick=()=>{
+ try{const saved=restoreDraft(localStorage.getItem(KEY));
+  if(saved.mode!==pageMode)throw Error('This saved draft belongs to another mode.');
+  draft=saved;saveEnabled=true;loadedRecord=true;sampleType=SCENARIOS[draft.scenario]?draft.scenario:'paint';render();
+ }catch{notice('Could not restore this draft. Start a new conversation.');}
+};
 window.addEventListener('pagehide',stop);
 render();
